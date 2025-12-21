@@ -7,11 +7,11 @@ db.pragma("journal_mode = WAL")
 
 
 const LANG_TO_PREFIX = {
-  ENGLISH: "EC",
-  FRENCH: "FC",
-  GERMAN: "GC",
-  ITALIAN: "IC",
-  SPANISH: "SC",
+  EN: "EC",
+  FR: "FC",
+  DE: "GC",
+  IT: "IC",
+  ES: "SC",
 };
 
 
@@ -159,8 +159,7 @@ export const createNewServer = db.transaction((language) => {
   const lang = String(language).trim.toUpperCase();
   const prefix = LANG_TO_PREFIX[lang];
   if (!prefix) {
-    throw new Error(`unsupported language '${language}'. 
-      Use one of: ENGLISH, FRENCH, GERMAN, ITALIAN, SPANISH.`);
+    throw new Error(`unsupported language '${language}'.`); 
   }// if
 
   // ensure lang exists in lang_threads, if you havent inserted it into 
