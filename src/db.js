@@ -6,27 +6,36 @@ db.pragma("foreign_keys = ON");
 db.pragma("journal_mode = WAL")
 
 
-// -----------------------------------------------------------------------
-// --                                                                   --
-// --                           SERVER CMDS                             --
-// --                                                                   --
-// -----------------------------------------------------------------------
-
-
 const LANG_TO_PREFIX = {
-  English: "EC",
-  French: "FC",
-  German: "GC",
-  Italian: "IC",
-  Spanish: "SC",
+  ENGLISH: "EC",
+  FRENCH: "FC",
+  GERMAN: "GC",
+  ITALIAN: "IC",
+  SPANISH: "SC",
 };
 
 
-// ---------
-// Satements
-// ---------
+// -----------------------------------------------------------------------
+// --                                                                   --
+// --                           STATEMENTS                              --
+// --                                                                   --
+// -----------------------------------------------------------------------
 
 
+// Language threads
+const stmtUpsertLanguageThread = db.prepare(`
+  INSERT INTO language_threads(language, thread_id)
+  VALUES(?, ?)
+  ON CONFLICT(language) DO UPDATE SET thread_id = excluded.thread_id
+`);
+
+
+const stmtListLanguageThreads = db.prepare(`
+  SELECT language, thread_id FROM language_threads ORDER BY language
+`);
+
+
+// Servers
 const stmtNextNum = db.prepare(`
   SELECT COALESCE(MAX(server_num, 0) + 1 AS next_num
   FROM servers
@@ -40,23 +49,285 @@ const stmtInsertServer = db.prepare(`
 `);
 
 
-const stmtListServers = db.prepare(`
+const stmtServerByName = db.prepare(`
   SELECT name, language, server_num, message_id
+  FROM servers
+  WHERE name = ?
+`);
+
+
+const stmtUpdateServerMessageId = db.prepare(`
+  UPDATE servers SET message_id = ? WHERE name = ?
+`);
+
+
+const stmtListServers = db.prepare(`
+  SELECT name
   FROM servers
   ORDER BY langugae, server_num
 `);
 
 
 const stmtListServersByLanguage = db.prepare(`
-  SELECT name, server_num, message_id
+  SELECT name
   FROM servers
   ORDER BY server_num
 `);
 
-// --------------
-// core functions
-// --------------
+
+// guilds
+const stmtUpsertGuild = db.prepare(`
+  INSERT INTO guilds(server_name, name)
+  VALUES(?, ?)
+  ON CONFLICT(server_name, name) DO NOTHING
+`);
+
+
+const stmtDeleteGuild = db.prepare(`
+  DELETE FROM guilds WHERE server_name = ? AND name = ?
+`);
+
+
+const stmtListServerGuilds = db.prepare(`
+  SELECT name FROM guilds
+  WHERE server_name = ?
+  ORDER BY name
+`);
+
+
+// entries
+const stmtUpsertEntry = db.preparae(`
+  INSERT INTO entries(server_name, guild_name, user_id, role)
+  VALUES(?, ?, ?, ?)
+  ON CONFLICT(server_name, guild_name, user_id)
+  DO UPDATE SET role = excluded.role
+`);
+
+
+const stmtDeleteEntry = db.prepare(`
+  DELETE FROM entries
+  WHERE server_name = ? AND guild_name = ? AND user_id = ?
+`);
+
+const stmtListEntriesForServer = db.prepare(`
+  SELECT guild_name, user_id, role
+  FROM entries
+  WHERE server_name = ?
+  ORDER BY guild_name, user_id
+`);
+
+const stmtListEntriesForGuild = db.prepare(`
+  SELECT user_id, role
+  FROM entries
+  WHERE server_name = ? AND guild_name = ?
+  ORDER BY user_id
+`);
+
+// -----------------------------------------------------------------------
+// --                                                                   --
+// --                         LANG-THREAD FCT                           --
+// --                                                                   --
+// -----------------------------------------------------------------------
+
+
+export function setLanguageThread(language, threadId) {
+  const lang = String(language).trim().toUpperCase();
+  if (!LANG_TO_PREFIX[lang]) {
+    throw new Error(`invalid langugae '${language}`);
+  }
+  stmtUpsertLanguageThread.run(lang, String(threadId));
+}// setLanguageThread
+
+
+export function listLanguageThreads() {
+  return stmtListLanguageThreads.all();
+}// listLanguageThreads
+
+
+// -----------------------------------------------------------------------
+// --                                                                   --
+// --                           SERVER FCT                              --
+// --                                                                   --
+// -----------------------------------------------------------------------
 
 
 /*
+ * Create new server for the given language (EN/FR/DE/IT/ES). Server name is
+ * generated automatically
  */
+export const createNewServer = db.transaction((language) => {
+  const lang = String(language).trim.toUpperCase();
+  const prefix = LANG_TO_PREFIX[lang];
+  if (!prefix) {
+    throw new Error(`unsupported language '${language}'. 
+      Use one of: ENGLISH, FRENCH, GERMAN, ITALIAN, SPANISH.`);
+  }// if
+
+  // ensure lang exists in lang_threads, if you havent inserted it into 
+  // language_threads yet, insert them first
+
+  const { next_num: nextNum } = stmtNextNum.get(lang);
+  const serverName = `${prefix}-${nextNum}`;
+
+  stmtInsertServer.run(serverName, lang, nextNum);
+
+  return {
+    name: serverName,
+    language: lang,
+    server_num: nextNum,
+    message_id: null,
+  };
+});// createNewServer
+
+
+export function getServer(serverName) {
+  const name = String(serverName).trim().toUpperCase();
+  return stmtServerByName.get(name) ?? null;
+}
+
+
+export function setServerMessageId(serverName, messageId) {
+  const name = String(serverName).trim().toUpperCase();
+  stmtUpdateServerMessageId.run(String(messageId), name);
+}// setServerMessageId
+
+
+/*
+ * lists all servers
+ */
+export function listAllServers() {
+  return stmtListServers.all();
+}// listAllServers
+
+
+/*
+ * list servers per langugae
+ */
+export function listServersForLang(langugae) {
+  const lang = String(langugae).trim().toUpperCase();
+  return stmtListServersByLanguage.all(lang);
+}// listServersForLang
+
+
+// -----------------------------------------------------------------------
+// --                                                                   --
+// --                           GUILD FCT                               --
+// --                                                                   --
+// -----------------------------------------------------------------------
+
+
+/*
+ * adds guild under a server
+ * requires the server to exist
+ */
+export function addGuild(serverName, guildName) {
+  const s = getServer(serverName);
+  if (!s) {
+    throw new Error(`server not found: ${serverName}`);
+  }
+  const g = String(guildName).trim();
+  if (!g) {
+    throw new Error("guil name cannot be empty.");
+  }
+
+  stmtUpsertGuild.run(s.name, g);
+  return { server_name: s.name, name: g};
+}// addGuild
+
+
+export function removeGuild(serverName, guildName) {
+  const s = getServer(serverName);
+  if (!s) {
+    return;
+  }
+  stmtDeleteGuild.run(s.name, String(guildName).trim());
+}// removeGuild
+
+
+export function listGuilds(serverName) {
+  const s = getServer(serverName);
+  if (!s) {
+    throw new Error(`Server not found: ${serverName}`);
+  }
+  return stmtListServerGuilds.all(s.name).map(r => r.name);
+}// listGuilds
+
+
+
+// -----------------------------------------------------------------------
+// --                                                                   --
+// --                           ENTRY FCT                               --
+// --                                                                   --
+// -----------------------------------------------------------------------
+
+
+/**
+ * Adds or updates a user in a guild with a role label (upsert).
+ * Requires server + guild to exist.
+ */
+export function setMember(serverName, guildName, userId, roleText) {
+  const s = getServer(serverName);
+  if (!s) {
+    throw new Error(`Server not found: ${serverName}`);
+  }
+
+  const g = String(guildName).trim();
+  if (!g) {
+    throw new Error("Guild name cannot be empty.");
+  }
+
+  // Ensure guild exists; alternatively, you can require it and fail if missing.
+  stmtUpsertGuild.run(s.name, g);
+
+  const uid = String(userId).trim();
+  if (!uid) {
+    throw new Error("User ID cannot be empty.");
+  }
+
+  const role = String(roleText).trim();
+  if (!role) {
+    throw new Error("Role cannot be empty.");
+  }
+
+  stmtUpsertEntry.run(s.name, g, uid, role);
+  return { server_name: s.name, guild_name: g, user_id: uid, role };
+}
+
+export function removeMember(serverName, guildName, userId) {
+  const s = getServer(serverName);
+  if (!s) {
+    return;
+  }
+  stmtDeleteEntry.run(s.name, String(guildName).trim(), String(userId).trim());
+}
+
+export function listMembersForGuild(serverName, guildName) {
+  const s = getServer(serverName);
+  if (!s) {
+    throw new Error(`Server not found: ${serverName}`);
+  }
+  return stmtListEntriesForGuild.all(s.name, String(guildName).trim());
+}
+
+/**
+ * Fetch a full server "tree" for rendering:
+ * - server row
+ * - list of guilds
+ * - entries grouped by guild_name
+ */
+export function getServerTree(serverName) {
+  const s = getServer(serverName);
+  if (!s) {return null;}
+
+  const guilds = stmtListServerGuilds.all(s.name).map(r => r.name);
+  const entries = stmtListEntriesForServer.all(s.name);
+
+  const byGuild = new Map();
+  for (const e of entries) {
+    if (!byGuild.has(e.guild_name)) {byGuild.set(e.guild_name, []);}
+    byGuild.get(e.guild_name).push({ user_id: e.user_id, role: e.role });
+  }
+
+  return { server: s, guilds, entriesByGuild: byGuild };
+}
+
