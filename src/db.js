@@ -30,6 +30,12 @@ const stmtUpsertLanguageThread = db.prepare(`
 `);
 
 
+const stmtGetLanguageThread = db.prepare(`
+  SELECT thread_id FROM language_threads
+  WHERE language = ?
+`);
+
+
 const stmtListLanguageThreads = db.prepare(`
   SELECT language, thread_id FROM language_threads ORDER BY language
 `);
@@ -37,7 +43,7 @@ const stmtListLanguageThreads = db.prepare(`
 
 // Servers
 const stmtNextNum = db.prepare(`
-  SELECT COALESCE(MAX(server_num, 0) + 1 AS next_num
+  SELECT COALESCE(MAX(server_num), 0) + 1 AS next_num
   FROM servers
   WHERE language = ?
 `);
@@ -64,13 +70,14 @@ const stmtUpdateServerMessageId = db.prepare(`
 const stmtListServers = db.prepare(`
   SELECT name
   FROM servers
-  ORDER BY langugae, server_num
+  ORDER BY language, server_num
 `);
 
 
 const stmtListServersByLanguage = db.prepare(`
   SELECT name
   FROM servers
+  WHERE language = ?
   ORDER BY server_num
 `);
 
@@ -96,7 +103,7 @@ const stmtListServerGuilds = db.prepare(`
 
 
 // entries
-const stmtUpsertEntry = db.preparae(`
+const stmtUpsertEntry = db.prepare(`
   INSERT INTO entries(server_name, guild_name, user_id, role)
   VALUES(?, ?, ?, ?)
   ON CONFLICT(server_name, guild_name, user_id)
@@ -133,10 +140,19 @@ const stmtListEntriesForGuild = db.prepare(`
 export function setLanguageThread(language, threadId) {
   const lang = String(language).trim().toUpperCase();
   if (!LANG_TO_PREFIX[lang]) {
-    throw new Error(`invalid langugae '${language}`);
+    throw new Error(`invalid language '${language}`);
   }
   stmtUpsertLanguageThread.run(lang, String(threadId));
 }// setLanguageThread
+
+
+export function getLanguageThread(language) {
+  const lang = String(language).trim().toUpperCase();
+  if (!LANG_TO_PREFIX[lang]) {
+    throw new Error(`invalid language '${language}`);
+  }
+  return stmtGetLanguageThread.get(lang)
+}// getLanguageThread
 
 
 export function listLanguageThreads() {
@@ -156,7 +172,7 @@ export function listLanguageThreads() {
  * generated automatically
  */
 export const createNewServer = db.transaction((language) => {
-  const lang = String(language).trim.toUpperCase();
+  const lang = String(language).trim().toUpperCase();
   const prefix = LANG_TO_PREFIX[lang];
   if (!prefix) {
     throw new Error(`unsupported language '${language}'.`); 
@@ -200,10 +216,10 @@ export function listAllServers() {
 
 
 /*
- * list servers per langugae
+ * list servers per language
  */
-export function listServersForLang(langugae) {
-  const lang = String(langugae).trim().toUpperCase();
+export function listServersForLang(language) {
+  const lang = String(language).trim().toUpperCase();
   return stmtListServersByLanguage.all(lang);
 }// listServersForLang
 

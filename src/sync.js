@@ -1,0 +1,61 @@
+// src/sync.js
+import { getServerTree, getServer, getLanguageThread, setServerMessageId } from "./db.js";
+
+
+function renderServer(serverName) {
+  const header = `─────────────────────────────
+                         ⋆⋅**${serverName}**⋅⋆
+─────────────────────────────`
+
+  const tree = getServerTree(serverName);
+  if (!tree) {
+    return header; 
+  }
+
+  const lines =  [header, ""];
+  for (const g of tree.guilds) {
+    lines.push(`✧ **${g}**`);
+    const entries = tree.entriesByGuild.get(g) ?? [];
+    if (entries.length === 0) {
+      lines.push('- (no known contacts)');
+    }// if
+    for (const e of entries) {
+      lines.push(`- <@${e.user_id}> — ${e.role}`);
+    }// for
+  }// for
+  return lines.join('\n').slice(0, 1999);
+}// renderServer
+
+
+export async function syncOneServer(client, serverName) {
+  const s = getServer(serverName);
+  if (!s) {
+    throw new Error(`server not found: ${serverName}`);
+  }
+
+  const threadRow = getLanguageThread(s.language);
+  if (!threadRow) {
+    throw new  Error(`Missing language thread for ${s.language}, Run /setup_threads first.`);
+  }
+
+  const thread = await client.channels.fetch(threadRow.thread_id);
+  if (!thread || !thread.isThread()) {
+    throw new Error(`Thread not found for ${s.language} (id=${threadRow.thread_id}).`);
+  }
+
+  const content = renderServer(s.name);
+
+  if (s.message_id) {
+    try {
+      const  msg = await thread.messages.fetch(s.message_id);
+      await  msg.edit({ content });
+      return;
+    } catch {
+      // message deleted or inaccessible -> recreate
+    }
+  }// if
+
+  const msg = await thread.send({ content });
+  setServerMessageId(s.name, msg.id);
+
+}// syncOneServer
