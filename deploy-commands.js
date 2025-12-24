@@ -28,7 +28,7 @@ const commands = [
     .setDescription("Create/repair the 5 language threads in the info channel and store their IDs in the database."),
 
   new SlashCommandBuilder()
-    .setName("server_create")
+    .setName("create_server")
     .setDescription("Create the next server for a given language")
     .addStringOption((o) =>
       o.setName("language")
@@ -38,7 +38,7 @@ const commands = [
     ),
 
   new SlashCommandBuilder()
-    .setName("servers_list")
+    .setName("list_servers")
     .setDescription("list server names (optionally filtered by lang)")
     .addStringOption((o) =>
       o.setName("language")
@@ -59,11 +59,6 @@ const commands = [
       o.setName("guild")
       .setDescription("name of the guild")
       .setRequired(true)
-    )
-    .addStringOption((o) => 
-      o.setName("comments")
-      .setDescription("Additional Comments")
-      .setRequired(false)
     ),
 
    new SlashCommandBuilder()
@@ -77,6 +72,39 @@ const commands = [
     .addStringOption((o) => 
       o.setName("guild")
       .setDescription("Guild name")
+      .setRequired(true)
+    ),
+
+  new SlashCommandBuilder()
+    .setName("set_guild_note")
+    .setDescription("set additional note for guilds")
+    .addStringOption((o) => 
+      o.setName("server")
+      .setDescription("server name (e.g. EC-1)")
+      .setRequired(true)
+    )
+    .addStringOption((o) =>
+      o.setName("guild")
+      .setDescription("name of the guild")
+      .setRequired(true)
+    )
+    .addStringOption((o) => 
+      o.setName("note")
+      .setDescription("guild note")
+      .setRequired(true)
+    ),
+
+  new SlashCommandBuilder()
+    .setName("clear_guild_note")
+    .setDescription("clear guild note")
+    .addStringOption((o) => 
+      o.setName("server")
+      .setDescription("server name (e.g. EC-1)")
+      .setRequired(true)
+    )
+    .addStringOption((o) =>
+      o.setName("guild")
+      .setDescription("name of the guild")
       .setRequired(true)
     ),
 

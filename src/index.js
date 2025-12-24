@@ -11,6 +11,8 @@ import {
   setMember,
   removeMember,
   listMembersForGuild,
+  addNote,
+  clearNote,
 } from "./db.js";
 import { syncOneServer, syncAllServers} from "./sync.js"
 
@@ -53,13 +55,15 @@ function hasAnyRole(member, roleIds) {
 // Per-command policy: decide once, enforce in the router
 const COMMAND_POLICY = new Map([
   ["setup_threads", { managerOnly: true }],
-  ["server_create", { managerOnly: true }],
-  ["servers_list", { managerOnly: true }], // flip to true if you want it restricted
+  ["create_server", { managerOnly: true }],
+  ["list_servers", { managerOnly: true }], // flip to true if you want it restricted
   ["add_guild", { managerOnly: true }],
   ["remove_guild", { managerOnly: true }],
   ["add_contact", { managerOnly: true }],
   ["remove_contact", { managerOnly: true }],
   ["list_contacts", { managerOnly: false }],
+  ["set_guild_note", { managerOnly: true }],
+  ["clear_guild_note", { managerOnly: true }],
 ]);
 
 function checkPolicy(interaction) {
@@ -187,6 +191,30 @@ async function handleRemoveGuild(interaction) {
 }// handleRemoveGuild
 
 
+async function handleAddNote(interaction) {
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+  const server = normServerName(interaction.options.getString("server", true));
+  const guild = interaction.options.getString("guild", true).trim();
+  const note = interaction.options.getString("note", true).trim();
+
+  addNote(server, guild, note);
+  await syncAfterChange(server);
+  await interaction.editReply(`set note *${note}* to guild **${guild}** under **${server}** and synced.`);
+}// handleAddNote
+
+
+async function handleClearNote(interaction) {
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+  const server = normServerName(interaction.options.getString("server", true));
+  const guild = interaction.options.getString("guild", true).trim();
+  clearNote(server, guild);
+  await syncAfterChange(server);
+  await interaction.editReply(`cleared note of guild **${guild}** under **${server}** and synced.`);
+}// handleAddNote
+
+
 async function handleAddContact(interaction) {
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
@@ -255,6 +283,8 @@ const handlers = new Map([
   ["add_contact", handleAddContact],
   ["remove_contact", handleRemoveContact],
   ["list_contacts", handleListContact],
+  ["set_guild_note", handleAddNote],
+  ["clear_guild_note", handleClearNote],
 ]);
 
 client.on("interactionCreate", async (interaction) => {

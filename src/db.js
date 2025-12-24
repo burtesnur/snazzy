@@ -109,6 +109,20 @@ const stmtListServerGuilds = db.prepare(`
 `);
 
 
+const stmtAddNote = db.prepare(`
+  UPDATE guilds SET comments = ? WHERE server_name = ? AND name = ?
+`);
+
+const stmtClearNote = db.prepare(`
+  UPDATE guilds SET comments = NULL WHERE server_name = ? AND name = ?
+`);
+
+
+const stmtGetNote = db.prepare(`
+  SELECT comments FROM guilds WHERE server_name = ? AND name = ?
+`);
+
+
 // entries
 const stmtUpsertEntry = db.prepare(`
   INSERT INTO entries(server_name, guild_name, user_id, role)
@@ -279,6 +293,32 @@ export function listGuilds(serverName) {
   return stmtListServerGuilds.all(s.name).map(r => r.name);
 }// listGuilds
 
+
+export function addNote(serverName, guildName, note) {
+  const s = getServer(serverName);
+  if (!s) {
+    throw new Error(`Server not found: ${serverName}`);
+  }
+  stmtAddNote(note, serverName, guildName);
+}// addNote
+
+
+export function clearNote(serverName, guildName) {
+  const s = getServer(serverName);
+  if (!s) {
+    return;
+  }
+  stmtClearNote(serverName, guildName);
+}// clearNote
+
+
+export function getNote(serverName, guildName) {
+  const s = getServer(serverName);
+  if (!s) {
+    return;
+  }
+  stmtGetNote(serverName, guildName);
+}
 
 
 // -----------------------------------------------------------------------

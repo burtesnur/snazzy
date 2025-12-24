@@ -5,6 +5,7 @@ import {
   getLanguageThread, 
   setServerMessageId,
   listAllServerNamesOrdered,
+  getNote,
 } from "./db.js";
 
 
@@ -23,11 +24,15 @@ function renderServer(serverName) {
     lines.push(`✧ **${g}**`);
     const entries = tree.entriesByGuild.get(g) ?? [];
     if (entries.length === 0) {
-      lines.push('- (no known contacts)');
+      lines.push('-');
     }// if
     for (const e of entries) {
       lines.push(`- <@${e.user_id}> — ${e.role}`);
     }// for
+    const note = getNote(serverName, g);
+    if (note) {
+      lines.push(`-# note: *${note}*`)
+    }
   }// for
   return lines.join('\n').slice(0, 1999);
 }// renderServer
