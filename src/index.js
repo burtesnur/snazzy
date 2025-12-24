@@ -10,8 +10,9 @@ import {
   removeGuild,
   setMember,
   removeMember,
+  listMembersForGuild,
 } from "./db.js";
-import { syncOneServer } from "./sync.js"
+import { syncOneServer, syncAllServers} from "./sync.js"
 
 
 if (!process.env.DISCORD_TOKEN) {
@@ -58,6 +59,7 @@ const COMMAND_POLICY = new Map([
   ["remove_guild", { managerOnly: true }],
   ["add_contact", { managerOnly: true }],
   ["remove_contact", { managerOnly: true }],
+  ["list_contacts", { managerOnly: false }],
 ]);
 
 function checkPolicy(interaction) {
@@ -107,12 +109,21 @@ async function handleSetupThreads(interaction) {
 
   const results = await ensureLanguageThreads(channel);
 
-  const lines = results.map((r) => {
-    const action = r.created ? "created" : "found";
-    return `- ${r.language}: ${action} thread **${r.threadName}** (id: ${r.threadId})`;
-  });
+  let msg = 
+    "Threads ensured and stored:\n" + 
+    results
+      .map((r) => `- ${r.language}: ${r.created ? "created" : "found"} thread: **${r.threadName}** (id: ${r.threadID})`)
+      .join("\n");
 
-  await interaction.editReply(`Setup complete. Stored thread IDs in the database:\n${lines.join("\n")}`);
+  const syncResult = syncAllServers(client);
+  msg += `\n\nSync complete: ${syncResult.ok}/${syncResult.total} servers updated`;
+
+  if (syncResult.failed.length) {
+    const preview = syncResult.failed.slice(0, 10).map((f) => `- ${f.name}: ${f.error}`).join("\n");
+    msg += `\nFailures (first ${Math.min(10, syncResult.failed.length)}):\n${preview}`;
+  }// if
+
+  await interaction.editReply(msg);
 }// handleSetupThreads
 
 
@@ -141,7 +152,9 @@ async function handleServersList(interaction) {
   }
 
   // Discord message length limit: keep it compact
-  const content = names.join(", ");
+  const lines = names.map((r) => `**${r.name}**`);
+  const content = lines.join(", ");
+
   await interaction.editReply(
     language ? `Servers for **${language}**:\n${content}` : `All servers:\n${content}`
   );
@@ -203,6 +216,29 @@ async function handleRemoveContact(interaction) {
 }// handleRemoveContact
 
 
+async function handleListContact(interaction) {
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+  const server = normServerName(interaction.options.getString("server", true));
+  const guild = interaction.options.getString("guild", true).trim();
+  
+  const rows = listMembersForGuild(server, guild);
+
+  if (!rows || rows.length === 0) {
+    await interaction.editReply(`no contacts found for **${server} / ${guild}**.`);
+    return;
+  }
+
+  const lines = rows.map((r) => `- <@${r.user_id}> — ${r.role}`);
+
+    // Discord message limit safety
+  const header = `### Contacts for **${server} / ${guild}**:\n`;
+  const content = header + lines.join("\n");
+
+  await interaction.editReply(content.length > 1900 ? `${header}${lines.slice(0, 50).join("\n")}\n…` : content);
+}// handleListContact
+
+
 
 // ----------------------------
 // Router handlers
@@ -218,6 +254,7 @@ const handlers = new Map([
   ["remove_guild", handleRemoveGuild],
   ["add_contact", handleAddContact],
   ["remove_contact", handleRemoveContact],
+  ["list_contacts", handleListContact],
 ]);
 
 client.on("interactionCreate", async (interaction) => {

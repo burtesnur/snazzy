@@ -1,5 +1,11 @@
 // src/sync.js
-import { getServerTree, getServer, getLanguageThread, setServerMessageId } from "./db.js";
+import { 
+  getServerTree, 
+  getServer, 
+  getLanguageThread, 
+  setServerMessageId,
+  listAllServerNamesOrdered,
+} from "./db.js";
 
 
 function renderServer(serverName) {
@@ -57,5 +63,23 @@ export async function syncOneServer(client, serverName) {
 
   const msg = await thread.send({ content });
   setServerMessageId(s.name, msg.id);
-
 }// syncOneServer
+
+
+export async function syncAllServers(client) {
+  const names = listAllServerNamesOrdered();
+  let ok = 0;
+  const failed = [];
+
+  for (const name of names) {
+    try {
+      await syncOneServer(client, name);
+      ok += 1;
+    } catch (e) {
+      failed.push({ name, error: e?.message ?? String(e) });
+    }
+  }
+
+  return { total: names.length, ok, failed };
+}// syncAllServers
+

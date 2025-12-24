@@ -62,6 +62,13 @@ const stmtServerByName = db.prepare(`
 `);
 
 
+const stmtListAllServerNamesOrdered = db.prepare(`
+  SELECT name
+  FROM servers
+  ORDER BY language ASC, server_num ASC
+`);
+
+
 const stmtUpdateServerMessageId = db.prepare(`
   UPDATE servers SET message_id = ? WHERE name = ?
 `);
@@ -215,6 +222,11 @@ export function listAllServers() {
 }// listAllServers
 
 
+export  function listAllServerNamesOrdered() {
+  return stmtListAllServerNamesOrdered.all().map((r) => r.name);
+}//listAllServerNamesOrdered
+
+
 /*
  * list servers per language
  */
@@ -242,7 +254,7 @@ export function addGuild(serverName, guildName) {
   }
   const g = String(guildName).trim();
   if (!g) {
-    throw new Error("guil name cannot be empty.");
+    throw new Error("guild name cannot be empty.");
   }
 
   stmtUpsertGuild.run(s.name, g);
@@ -339,7 +351,9 @@ export function getServerTree(serverName) {
 
   const byGuild = new Map();
   for (const e of entries) {
-    if (!byGuild.has(e.guild_name)) {byGuild.set(e.guild_name, []);}
+    if (!byGuild.has(e.guild_name)) {
+      byGuild.set(e.guild_name, []);
+    }
     byGuild.get(e.guild_name).push({ user_id: e.user_id, role: e.role });
   }
 

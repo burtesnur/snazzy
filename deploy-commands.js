@@ -56,9 +56,14 @@ const commands = [
       .setRequired(true)
     )
     .addStringOption((o) =>
-      o.setName("name")
+      o.setName("guild")
       .setDescription("name of the guild")
       .setRequired(true)
+    )
+    .addStringOption((o) => 
+      o.setName("comments")
+      .setDescription("Additional Comments")
+      .setRequired(false)
     ),
 
    new SlashCommandBuilder()
@@ -110,6 +115,20 @@ const commands = [
     .addStringOption((o) => 
       o.setName("server")
       .setDescription("Server name (e.g., EC-1)")
+      .setRequired(true)
+    )
+    .addStringOption((o) => 
+      o.setName("guild")
+      .setDescription("Guild name")
+      .setRequired(true)
+    ),
+
+  new SlashCommandBuilder()
+    .setName("list_contacts")
+    .setDescription("list all contacts of a given guild from a given server")
+    .addStringOption((o) => 
+      o.setName("server")
+      .setDescription("Server the guild is in (e.g., EC-1)")
       .setRequired(true)
     )
     .addStringOption((o) => 
