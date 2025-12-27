@@ -10,7 +10,7 @@ import {
 
 
 function renderServer(serverName) {
-  const header = `─────────────────────────────
+  const header = `_ _\n─────────────────────────────
                          ⋆⋅**${serverName}**⋅⋆
 ─────────────────────────────`
 
@@ -19,7 +19,7 @@ function renderServer(serverName) {
     return header; 
   }
 
-  const lines =  [header, ""];
+  const lines =  [header];
   for (const g of tree.guilds) {
     lines.push(`✧ **${g}**`);
     const entries = tree.entriesByGuild.get(g) ?? [];
@@ -27,11 +27,11 @@ function renderServer(serverName) {
       lines.push('-');
     }// if
     for (const e of entries) {
-      lines.push(`- <@${e.user_id}> — ${e.role}`);
+      lines.push(` <@${e.user_id}> — ${e.role}`);
     }// for
     const note = getNote(serverName, g);
     if (note) {
-      lines.push(`-# note: *${note}*`)
+      lines.push(`-# note: *${note}*`);
     }
   }// for
   return lines.join('\n').slice(0, 1999);

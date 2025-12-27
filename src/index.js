@@ -7,6 +7,7 @@ import {
   listAllServers,
   listServersForLang,
   addGuild,
+  listGuilds,
   removeGuild,
   setMember,
   removeMember,
@@ -62,6 +63,7 @@ const COMMAND_POLICY = new Map([
   ["add_contact", { managerOnly: true }],
   ["remove_contact", { managerOnly: true }],
   ["list_contacts", { managerOnly: false }],
+  ["list_guilds", { managerOnly: false }],
   ["set_guild_note", { managerOnly: true }],
   ["clear_guild_note", { managerOnly: true }],
 ]);
@@ -119,7 +121,7 @@ async function handleSetupThreads(interaction) {
       .map((r) => `- ${r.language}: ${r.created ? "created" : "found"} thread: **${r.threadName}** (id: ${r.threadID})`)
       .join("\n");
 
-  const syncResult = syncAllServers(client);
+  const syncResult = await syncAllServers(client);
   msg += `\n\nSync complete: ${syncResult.ok}/${syncResult.total} servers updated`;
 
   if (syncResult.failed.length) {
@@ -244,6 +246,29 @@ async function handleRemoveContact(interaction) {
 }// handleRemoveContact
 
 
+async function handleListGuilds(interaction) {
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+  const server = normServerName(interaction.options.getString("server", true));
+
+  const rows = listGuilds(server);
+
+  if (!rows || rows.length === 0) {
+    await interaction.editReply(`no guilds found for **${server}**.`);
+    return;
+  }
+
+  const lines = rows.map((name) => `- __${name}__`);
+
+    // Discord message limit safety
+  const header = `### Guids in **${server}**:\n`;
+  const content = header + lines.join("\n");
+
+  await interaction.editReply(content.length > 1900 ? `${header}${lines.slice(0, 50).join("\n")}\n…` : content);
+
+}// handleListGuilds
+
+
 async function handleListContact(interaction) {
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
@@ -276,11 +301,12 @@ async function handleListContact(interaction) {
 // Router: commandName -> handler
 const handlers = new Map([
   ["setup_threads", handleSetupThreads],
-  ["server_create", handleServerCreate],
-  ["servers_list", handleServersList],
+  ["create_server", handleServerCreate],
+  ["list_servers", handleServersList],
   ["add_guild", handleAddGuild],
   ["remove_guild", handleRemoveGuild],
   ["add_contact", handleAddContact],
+  ["list_guilds", handleListGuilds],
   ["remove_contact", handleRemoveContact],
   ["list_contacts", handleListContact],
   ["set_guild_note", handleAddNote],

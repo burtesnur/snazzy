@@ -299,7 +299,7 @@ export function addNote(serverName, guildName, note) {
   if (!s) {
     throw new Error(`Server not found: ${serverName}`);
   }
-  stmtAddNote(note, serverName, guildName);
+  stmtAddNote.run(note, serverName, guildName);
 }// addNote
 
 
@@ -308,7 +308,7 @@ export function clearNote(serverName, guildName) {
   if (!s) {
     return;
   }
-  stmtClearNote(serverName, guildName);
+  stmtClearNote.run(serverName, guildName);
 }// clearNote
 
 
@@ -317,7 +317,8 @@ export function getNote(serverName, guildName) {
   if (!s) {
     return;
   }
-  stmtGetNote(serverName, guildName);
+  const row = stmtGetNote.get(serverName, guildName);
+  return row ? row.comments : null;
 }
 
 

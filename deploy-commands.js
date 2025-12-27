@@ -93,6 +93,14 @@ const commands = [
       .setDescription("guild note")
       .setRequired(true)
     ),
+  new SlashCommandBuilder()
+    .setName("list_guilds")
+    .setDescription("list all guilds recorded in specified server")
+    .addStringOption((o) => 
+      o.setName("server")
+      .setDescription("server name (e.g. EC-1)")
+      .setRequired(true)
+    ),
 
   new SlashCommandBuilder()
     .setName("clear_guild_note")
