@@ -258,7 +258,7 @@ async function handleListGuilds(interaction) {
     return;
   }
 
-  const lines = rows.map((name) => `- __${name}__`);
+  const lines = rows.map((name) => `- ${name}`);
 
     // Discord message limit safety
   const header = `### Guids in **${server}**:\n`;
