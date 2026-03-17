@@ -61,8 +61,10 @@ export async function syncOneServer(client, serverName) {
       const  msg = await thread.messages.fetch(s.message_id);
       await  msg.edit({ content });
       return;
-    } catch {
-      // message deleted or inaccessible -> recreate
+    } catch (err) {
+      if (err.code !== 10008) {
+        throw new Error(`Failed to edit message for ${serverName}: ${err.message}`);
+      }
     }
   }// if
 
