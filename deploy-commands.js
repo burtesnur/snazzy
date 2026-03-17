@@ -28,6 +28,10 @@ const commands = [
     .setDescription("Create/repair the 5 language threads in the info channel and store their IDs in the database."),
 
   new SlashCommandBuilder()
+    .setName("purge_chats")
+    .setDescription("clears all ragnarok group text channels"),
+
+  new SlashCommandBuilder()
     .setName("create_server")
     .setDescription("Create the next server for a given language")
     .addStringOption((o) =>
