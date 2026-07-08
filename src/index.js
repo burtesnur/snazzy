@@ -14,6 +14,7 @@ import {
   listMembersForGuild,
   addNote,
   clearNote,
+  getNote,
 } from "./db.js";
 import { syncOneServer, syncAllServers} from "./sync.js"
 
@@ -288,10 +289,15 @@ async function handleListContact(interaction) {
   }
 
   const lines = rows.map((r) => `- <@${r.user_id}> — ${r.role}`);
+  const note = getNote(server, guild);
+  if (note) {
+    lines.push(`-# note: *${note}*`);
+  }
 
     // Discord message limit safety
   const header = `### Contacts for **${server} / ${guild}**:\n`;
   const content = header + lines.join("\n");
+
 
   await interaction.editReply(content.length > 1900 ? `${header}${lines.slice(0, 50).join("\n")}\n…` : content);
 }// handleListContact
