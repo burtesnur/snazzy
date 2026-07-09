@@ -58,6 +58,7 @@ const commands = [
       o.setName("server")
       .setDescription("server name (e.g. EC-1)")
       .setRequired(true)
+      .setAutocomplete(true)
     )
     .addStringOption((o) =>
       o.setName("guild")
@@ -185,4 +186,4 @@ await rest.put(
   { body: commands }
 );
 
-console.log("gegistered gild slash commands:", commands.map((c) => c.name).join(", "));
+console.log("registered guild slash commands:", commands.map((c) => c.name).join(", "));
