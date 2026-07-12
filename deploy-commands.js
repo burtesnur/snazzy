@@ -1,5 +1,5 @@
 import "dotenv/config";
-import {REST, Routes, SlashCommandBuilder } from "discord.js";
+import {REST, Routes, SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
 
 if (!process.env.DISCORD_TOKEN) {
   throw new Error("Missing DISCORD_TOKEN in .env");
@@ -19,17 +19,43 @@ const langChoices = [
   { name: "SPANISH", value: "ES" },
 ];
 
+const roles = [
+  { name: "Captain", value: "Captain" },
+  { name: "Vice-Captain", value: "Vice-Cap" },
+  { name: "Strategist", value: "Strategist" },
+  { name: "Liaison", value: "Liaison" },
+  { name: "Mentor", value: "Mentor" },
+  { name: "Contact", value: "Contact" },
+];
 
 
-// TODO more commands here
 const commands = [
   new SlashCommandBuilder()
+    .setName("help")
+    .setDescription("what can i do for u on this fine day"),
+
+  new SlashCommandBuilder()
     .setName("setup_threads")
-    .setDescription("Create/repair the 5 language threads in the info channel and store their IDs in the database."),
+    .setDescription("Create/repair the 5 language threads in the info channel and store their IDs in the database.")
+    .setDefaultMemberPermissions(
+      PermissionFlagsBits.ManageRoles
+    ),
 
   new SlashCommandBuilder()
     .setName("purge_chats")
-    .setDescription("clears all ragnarok group text channels"),
+    .setDescription("clears all ragnarok group text channels")
+    .setDefaultMemberPermissions(
+      PermissionFlagsBits.ManageRoles
+    ),
+
+  /*
+  new SlashCommandBuilder()
+    .setName("tidy_users")
+    .setDescription("removes users who left the server")
+    .setDefaultMemberPermissions(
+      PermissionFlagsBits.ManageRoles
+    ),
+  */
 
   new SlashCommandBuilder()
     .setName("create_server")
@@ -39,6 +65,9 @@ const commands = [
       .setDescription("language")
       .setRequired(true)
       .addChoices(...langChoices)
+    )
+    .setDefaultMemberPermissions(
+      PermissionFlagsBits.ManageRoles
     ),
 
   new SlashCommandBuilder()
@@ -49,6 +78,9 @@ const commands = [
       .setDescription("filter by language")
       .setRequired(false)
       .addChoices(...langChoices)
+    )
+    .setDefaultMemberPermissions(
+      PermissionFlagsBits.ManageRoles
     ),
 
   new SlashCommandBuilder()
@@ -58,12 +90,14 @@ const commands = [
       o.setName("server")
       .setDescription("server name (e.g. EC-1)")
       .setRequired(true)
-      .setAutocomplete(true)
     )
     .addStringOption((o) =>
       o.setName("guild")
       .setDescription("name of the guild")
       .setRequired(true)
+    )
+    .setDefaultMemberPermissions(
+      PermissionFlagsBits.ManageRoles
     ),
 
    new SlashCommandBuilder()
@@ -78,6 +112,10 @@ const commands = [
       o.setName("guild")
       .setDescription("Guild name")
       .setRequired(true)
+      .setAutocomplete(true)
+    )
+    .setDefaultMemberPermissions(
+      PermissionFlagsBits.ManageRoles
     ),
 
   new SlashCommandBuilder()
@@ -92,12 +130,17 @@ const commands = [
       o.setName("guild")
       .setDescription("name of the guild")
       .setRequired(true)
+      .setAutocomplete(true)
     )
     .addStringOption((o) => 
       o.setName("note")
       .setDescription("guild note")
       .setRequired(true)
+    )
+    .setDefaultMemberPermissions(
+      PermissionFlagsBits.ManageRoles
     ),
+
   new SlashCommandBuilder()
     .setName("list_guilds")
     .setDescription("list all guilds recorded in specified server")
@@ -105,6 +148,9 @@ const commands = [
       o.setName("server")
       .setDescription("server name (e.g. EC-1)")
       .setRequired(true)
+    )
+    .setDefaultMemberPermissions(
+      PermissionFlagsBits.ManageRoles
     ),
 
   new SlashCommandBuilder()
@@ -119,6 +165,10 @@ const commands = [
       o.setName("guild")
       .setDescription("name of the guild")
       .setRequired(true)
+      .setAutocomplete(true)
+    )
+    .setDefaultMemberPermissions(
+      PermissionFlagsBits.ManageRoles
     ),
 
   new SlashCommandBuilder()
@@ -138,11 +188,16 @@ const commands = [
       o.setName("guild")
       .setDescription("Guild name")
       .setRequired(true)
+      .setAutocomplete(true)
     )
     .addStringOption((o) => 
       o.setName("role")
       .setDescription("Role label (free text)")
       .setRequired(true)
+      .addChoices(...roles)
+    )
+    .setDefaultMemberPermissions(
+      PermissionFlagsBits.ManageRoles
     ),
 
   new SlashCommandBuilder()
@@ -162,6 +217,10 @@ const commands = [
       o.setName("guild")
       .setDescription("Guild name")
       .setRequired(true)
+      .setAutocomplete(true)
+    )
+    .setDefaultMemberPermissions(
+      PermissionFlagsBits.ManageRoles
     ),
 
   new SlashCommandBuilder()
@@ -176,7 +235,20 @@ const commands = [
       o.setName("guild")
       .setDescription("Guild name")
       .setRequired(true)
+      .setAutocomplete(true)
     ),
+
+/* TODO
+  new SlashCommandBuilder()
+    .setName("server_guide")
+    .setDescription("gives u a quick guide of the ragnarok server :3")
+    .addStringOption((o) =>
+      o.setName("language")
+      .setDescription("language of the guide")
+      .setRequired(true)
+      .addChoices(...langChoices)
+    ),
+    */
 ].map((c) => c.toJSON());
 
 const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);

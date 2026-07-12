@@ -2,6 +2,7 @@
 import { MessageFlags } from "discord.js";
 import { syncOneServer } from "../sync.js";
 import { removeMember } from "../db.js";
+import { completeGuild } from "../autocomplete.js";
 
 export const name = "remove_contact";
 
@@ -17,3 +18,7 @@ export async function execute(interaction) {
 
   await interaction.editReply(`Removed <@${user.id}> from **${server} / ${guild}** and synced.`);
 }// interaction
+
+export async function autocomplete(interaction) {
+  await completeGuild(interaction);
+}// autocomplete

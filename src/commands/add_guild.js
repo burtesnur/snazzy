@@ -16,3 +16,4 @@ export async function execute(interaction) {
 
   await interaction.editReply(`Added guild **${guild}** under **${server}** and synced.`);
 }// interaction
+

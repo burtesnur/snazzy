@@ -26,3 +26,5 @@ export async function execute(interaction) {
     language ? `Servers for **${language}**:\n${content}` : `All servers:\n${content}`
   );
 }// interaction
+
+

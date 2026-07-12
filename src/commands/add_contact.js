@@ -2,6 +2,7 @@
 import { MessageFlags } from "discord.js";
 import { syncOneServer } from "../sync.js";
 import { setMember } from "../db.js";
+import { completeGuild } from "../autocomplete.js";
 
 export const name = "add_contact";
 
@@ -19,3 +20,6 @@ export async function execute(interaction) {
   await interaction.editReply(`Set <@${user.id}> in **${server} / ${guild}** as **${role}** and synced.`);
 }// interaction
 
+export async function autocomplete(interaction) {
+  await completeGuild(interaction);
+}// autocomplete

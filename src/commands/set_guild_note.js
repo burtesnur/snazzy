@@ -2,6 +2,7 @@
 import { MessageFlags } from "discord.js";
 import { addNote } from "../db.js";
 import { syncOneServer } from "../sync.js";
+import { completeGuild } from "../autocomplete.js";
 
 export const name = "set_guild_note";
 
@@ -16,3 +17,7 @@ export async function execute(interaction) {
   await syncOneServer(interaction.client, server);
   await interaction.editReply(`set note *${note}* to guild **${guild}** under **${server}** and synced.`);
 }// interaction
+
+export async function autocomplete(interaction) {
+  await completeGuild(interaction);
+}// autocomplete

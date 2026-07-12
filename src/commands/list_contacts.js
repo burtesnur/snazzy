@@ -2,6 +2,7 @@
 import { MessageFlags } from "discord.js";
 import { listMembersForGuild } from "../db.js";
 import { getNote } from "../db.js";
+import { completeGuild } from "../autocomplete.js";
 
 export const name = "list_contacts";
 
@@ -30,3 +31,7 @@ export async function execute(interaction) {
 
   await interaction.editReply(content.length > 1900 ? `${header}${lines.slice(0, 50).join("\n")}\n…` : content);
 }// execute
+
+export async function autocomplete(interaction) {
+  await completeGuild(interaction);
+}// autocomplete

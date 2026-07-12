@@ -22,26 +22,42 @@ const LANG_TO_PREFIX = {
 // -----------------------------------------------------------------------
 
 
-// Language threads
+/*
+ * === LANGUAGE_THREADS ===
+ * language TEXT PRIMARY KEY,
+ * thread_id TEXT NOT NULL
+ */
 const stmtUpsertLanguageThread = db.prepare(`
   INSERT INTO language_threads(language, thread_id)
   VALUES(?, ?)
-  ON CONFLICT(language) DO UPDATE SET thread_id = excluded.thread_id
+  ON CONFLICT(language) 
+  DO UPDATE SET thread_id = excluded.thread_id
 `);
 
 
 const stmtGetLanguageThread = db.prepare(`
-  SELECT thread_id FROM language_threads
+  SELECT thread_id 
+  FROM language_threads
   WHERE language = ?
 `);
 
 
 const stmtListLanguageThreads = db.prepare(`
-  SELECT language, thread_id FROM language_threads ORDER BY language
+  SELECT language, thread_id 
+  FROM language_threads 
+  ORDER BY language
 `);
 
-
-// Servers
+/* 
+ * == SERVERS ==
+ * name TEXT PRIMARY KEY,
+ * language TEXT NOT NULL,
+ * server_num INTEGER NOT NULL CHECK (server_num >= 1),
+ * message_id TEXT,
+ * FOREIGN KEY (language) 
+ *   REFERENCES language_threads(language) ON DELETE RESTRICT,
+ *  UNIQUE (language, server_num)
+ */
 const stmtNextNum = db.prepare(`
   SELECT COALESCE(MAX(server_num), 0) + 1 AS next_num
   FROM servers
@@ -70,7 +86,8 @@ const stmtListAllServerNamesOrdered = db.prepare(`
 
 
 const stmtUpdateServerMessageId = db.prepare(`
-  UPDATE servers SET message_id = ? WHERE name = ?
+  UPDATE servers 
+  SET message_id = ? WHERE name = ?
 `);
 
 
@@ -94,6 +111,11 @@ const stmtUpsertGuild = db.prepare(`
   INSERT INTO guilds(server_name, name)
   VALUES(?, ?)
   ON CONFLICT(server_name, name) DO NOTHING
+`);
+
+// TODO for when im less pussy abt it
+const stmtRenameGuild = db.prepare(`
+  UPDATE guilds SET name = ? WHERE server_name = ? AND name = ?
 `);
 
 
@@ -142,6 +164,24 @@ const stmtListEntriesForServer = db.prepare(`
   FROM entries
   WHERE server_name = ?
   ORDER BY guild_name, user_id
+`);
+
+
+const stmtGetServerByUID = db.prepare(`
+  SELECT DISTINCT server_name
+  FROM entries
+  WHERE user_id = ?
+`);
+
+// XXX maybe do this idk m lazy tho
+const stmtListAllEntries = db.prepare(`
+  SELECT user_id
+  FROM entries
+`);
+
+const stmtRemoveByUserId = db.prepare(`
+  DELETE FROM entries
+  WHERE user_id = ?
 `);
 
 const stmtListEntriesForGuild = db.prepare(`
@@ -227,6 +267,10 @@ export function setServerMessageId(serverName, messageId) {
   stmtUpdateServerMessageId.run(String(messageId), name);
 }// setServerMessageId
 
+
+export function listServersForMember(userId) {
+  return stmtGetServerByUID.all(String(userId));
+}
 
 /*
  * lists all servers
@@ -367,6 +411,10 @@ export function removeMember(serverName, guildName, userId) {
     return;
   }
   stmtDeleteEntry.run(s.name, String(guildName).trim(), String(userId).trim());
+}
+
+export function autoRemoveMember(userId) {
+  stmtRemoveByUserId.run(String(userId).trim());
 }
 
 export function listMembersForGuild(serverName, guildName) {

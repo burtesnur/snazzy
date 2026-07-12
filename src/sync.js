@@ -46,7 +46,7 @@ export async function syncOneServer(client, serverName) {
 
   const threadRow = getLanguageThread(s.language);
   if (!threadRow) {
-    throw new  Error(`Missing language thread for ${s.language}, Run /setup_threads first.`);
+    throw new Error(`Missing language thread for ${s.language}, Run /setup_threads first.`);
   }
 
   const thread = await client.channels.fetch(threadRow.thread_id);
